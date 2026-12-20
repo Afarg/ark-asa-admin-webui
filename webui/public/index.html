@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARK:ASA 管理画面</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>ARK:ASA 管理画面</h1>
+  <span id="chip" class="chip">確認中</span>
+  <button id="logout">ログアウト</button>
+</header>
+<nav aria-label="画面の切り替え">
+  <button data-tab="dashboard" class="active" aria-current="page">ダッシュボード</button>
+  <button data-tab="settings">ゲーム設定</button>
+  <button data-tab="launch">起動・マップ</button>
+  <button data-tab="mods">MOD</button>
+  <button data-tab="players">プレイヤー</button>
+  <button data-tab="backups">バックアップ</button>
+  <button data-tab="history">履歴</button>
+  <button data-tab="admin">管理</button>
+</nav>
+<p id="oldServer" class="message error" hidden>管理画面のプログラムが古いままです。黒いウィンドウを閉じて start_webui.bat を起動し直してください。</p>
+<div id="pendingBanner" class="banner" hidden>
+  <details id="pendingDetails">
+    <summary><strong id="pendingTitle"></strong> <span id="pendingNote"></span></summary>
+    <ul id="pendingList"></ul>
+    <p class="actions">
+      <button id="applyNow" class="primary">今すぐ書き込む</button>
+      <button id="applyRestart">今すぐ再起動して反映</button>
+      <button id="discardAll" class="danger">すべて破棄</button>
+    </p>
+  </details>
+</div>
+<div id="message" class="message" role="status" aria-live="polite" hidden><span id="messageText"></span><button type="button" id="messageClose" aria-label="閉じる"></button></div>
+
+<section id="nextStep" class="nextstep" aria-live="polite" hidden>
+  <h2 id="nextTitle"></h2>
+  <p id="nextText"></p>
+  <p id="nxNote" class="note" hidden></p>
+  <p class="actions">
+    <button id="nxStart" class="primary">サーバーを起動</button>
+    <button id="nxNow" class="danger">今すぐ再起動して反映</button>
+    <button id="nx5" class="primary">5分後に再起動</button>
+    <span id="nxWhen" class="when"><input type="time" id="nxTime" aria-label="再起動する時刻"> <button id="nxAt">この時刻に再起動</button></span>
+    <button id="nxLater">あとで</button>
+  </p>
+</section>
+<div id="unsaved" class="unsaved" hidden></div>
+
+<main id="dashboard">
+  <section id="beacon" class="beacon">
+    <h2 id="stateWord">確認中</h2>
+    <p id="headline"></p>
+    <div id="seats" class="seats" aria-hidden="true"></div>
+    <dl id="facts" class="facts"></dl>
+    <p id="statusError" class="error"></p>
+    <p class="actions">
+      <button id="start" disabled>サーバーを起動</button>
+      <button id="save" disabled>ワールドを保存</button>
+    </p>
+  </section>
+  <div id="schedule" class="schedule" hidden><strong id="scheduleText"></strong> <button id="cancel">予約を取り消す</button></div>
+  <pre id="lastResult" class="result" hidden></pre>
+  <p id="memoryWarn" class="error"></p>
+
+  <section>
+    <h2>再起動と停止</h2>
+    <p id="powerIdle" class="idle-note" hidden>サーバーは止まっています。起動すると、ここから再起動と停止ができます。</p>
+    <div id="power">
+      <div class="power">
+        <h3>再起動</h3>
+        <div>
+          <button id="restartNow" class="danger" disabled>今すぐ再起動</button>
+          <button id="restart5" disabled>5分後に再起動</button>
+          <span class="when"><input type="time" id="restartTime" aria-label="再起動する時刻"> <button id="restartAt" disabled>この時刻に再起動</button></span>
+          <p class="note">保存して止め、未反映の変更を書き込んでから起動し直します。</p>
+        </div>
+      </div>
+      <div class="power">
+        <h3>停止</h3>
+        <div>
+          <button id="stopNow" class="danger" disabled>今すぐ停止</button>
+          <button id="stop5" disabled>5分後に停止</button>
+          <span class="when"><input type="time" id="stopTime" aria-label="停止する時刻"> <button id="stopAt" disabled>この時刻に停止</button></span>
+          <p class="note">ワールドを保存してから終了します。</p>
+        </div>
+      </div>
+      <p class="note">予約できるのは1つだけです。管理画面の黒いウィンドウを閉じると予約は消えます。</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>サーバーの更新</h2>
+    <p class="actions"><button id="updateCheck">更新があるか確認</button> <button id="updateApply" disabled>更新する</button></p>
+    <p id="updateInfo" class="note"></p>
+  </section>
+
+  <details class="box">
+    <summary>サーバーとこのPCの詳しい情報</summary>
+    <dl id="status" class="list"></dl>
+    <dl id="host" class="list"></dl>
+  </details>
+  <details class="box">
+    <summary>サーバーの記録（新しい行）</summary>
+    <pre id="log" class="log"></pre>
+  </details>
+</main>
+
+<main id="settings" hidden>
+  <section>
+    <h2>ゲーム設定</h2>
+    <ol class="steps" data-area="settings" aria-label="反映までの手順"><li>値を変える</li><li>内容を確認して保存</li><li>ゲームに反映（再起動か起動）</li></ol>
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="項目を検索" aria-label="項目を検索">
+      <label class="inline"><input type="checkbox" id="commonOnly"> よく使う項目だけ表示</label>
+      <label class="inline"><input type="checkbox" id="changedOnly"> 変更した項目だけ表示</label>
+    </div>
+    <p class="note"><strong id="shownCount"></strong>。「よく使う項目」は、身内の少人数サーバーで変えることが多そうなものを画面の設計時に選んだもので、実際の利用状況から決めたものではありません。</p>
+    <p class="note">参加パスワードは、空欄のままなら変わりません。入力できる数値の範囲はこの画面の安全のための制限で、ゲームの上限ではありません。「反映未確認」の項目は、ゲームに効くことをまだ確かめていません。</p>
+    <p id="loadError" class="error" hidden>設定を読み込めませんでした。 <button id="reload">もう一度読み込む</button></p>
+    <div id="catNav" class="catnav" aria-label="分類へ移動"></div>
+    <div id="params"></div>
+    <div id="saveBar" class="savebar" hidden><strong id="editCount"></strong> <span class="actions"><button id="revertEdits">変更を取り消す</button> <button id="review" class="primary" disabled>内容を確認して保存</button></span></div>
+  </section>
+</main>
+
+<main id="launch" hidden>
+  <ol class="steps" data-area="launch" aria-label="反映までの手順"><li>内容を変える</li><li>内容を確認して保存</li><li>ゲームに反映（再起動か起動）</li></ol>
+  <section>
+    <h2>マップ</h2>
+    <p class="note">無料の8マップから選べます。切り替える前にバックアップを取ります。セーブはマップごとに残ります。追加のダウンロードはありません。</p>
+    <p class="actions"><label class="inline" for="mapMode">動いているときの切り替え</label> <select id="mapMode"><option value="now">今すぐ</option><option value="delay5">5分後</option><option value="at">時刻を指定</option></select> <input type="time" id="mapTime" aria-label="切り替える時刻"></p>
+    <table><thead><tr><th>マップ</th><th>セーブ</th><th>操作</th></tr></thead><tbody id="mapRows"></tbody></table>
+  </section>
+  <section>
+    <h2>起動の設定</h2>
+    <p id="launchSource" class="note"></p>
+    <form id="launchForm">
+      <p>最大人数 <input type="number" id="maxPlayers" min="1" max="20" required></p>
+      <p><label class="inline"><input type="checkbox" id="battleye"> チート対策（BattlEye）を使う</label></p>
+      <p>参加できる機種 <select id="platform"><option value="">指定なし（すべて）</option><option value="ALL">ALL</option><option value="PC">PC</option><option value="PS5">PS5</option><option value="XSX">XSX</option><option value="WINGDK">WINGDK</option></select></p>
+      <p><label class="inline"><input type="checkbox" id="idleKick"> 放置している人を退出させる（時間はゲーム設定の「放置キックまでの秒数」）</label></p>
+      <p><label class="inline"><input type="checkbox" id="exclusiveJoin"> 許可した人だけ参加できるようにする（プレイヤー画面の参加許可リスト）</label></p>
+      <p class="actions"><button type="button" id="launchReset">初期の設定に戻す</button></p>
+      <div id="launchSaveBar" class="savebar" hidden><strong>起動の設定はまだ保存していません</strong> <span class="actions"><button type="button" id="launchDiscard">変更を取り消す</button> <button type="submit" class="primary">起動の設定を保存</button></span></div>
+    </form>
+    <p class="note">保存した内容は次の起動から有効です。BattlEye は、参加する人の側の状態と合わないと接続できないことがあります。ゲームポートはこの画面では変更できません。</p>
+  </section>
+</main>
+
+<main id="mods" hidden>
+  <ol class="steps" data-area="mods" aria-label="反映までの手順"><li>MOD を選んで追加</li><li>内容を確認して保存</li><li>ゲームに反映（再起動か起動）</li></ol>
+  <section>
+    <h2>導入する MOD</h2>
+    <p class="note">上にあるものほど優先されます。ここに入れて保存すると、次の起動のときにサーバーが自動でダウンロードします。一覧に追加しただけでは、まだ導入されません。</p>
+    <p id="modActive"></p>
+    <ol id="modRows" class="modlist"></ol>
+    <p id="modEmpty" class="note">まだ何もありません。下の「MOD を探して追加」から選んでください。</p>
+    <p class="actions"><button id="modRevert" disabled>前回保存する前の構成に戻す</button></p>
+  </section>
+  <section>
+    <h2>MOD を探して追加</h2>
+    <p><span id="cfState" class="tag"></span></p>
+    <div id="cfSetup" hidden>
+      <p>検索には CurseForge の API キーが必要です。一度だけ設定してください。</p>
+      <ol class="howto">
+        <li><a href="https://console.curseforge.com/" target="_blank" rel="noopener noreferrer">CurseForge の開発者向けコンソール</a>にサインインして、API キーを取得します。<a href="https://support.curseforge.com/support/solutions/articles/9000208346-about-the-curseforge-api-and-how-to-apply-for-a-key" target="_blank" rel="noopener noreferrer">申請と審査</a>が必要になる場合があります。</li>
+        <li><code>D:\game_server\ark\ascended\webui\.env</code> をメモ帳で開きます。</li>
+        <li><code>CURSEFORGE_API_KEY=</code> のすぐ後ろにキーを貼り付けて、上書き保存します。</li>
+        <li>下のボタンを押します。管理画面の起動し直しは要りません。</li>
+      </ol>
+      <p class="note">キーは他の人に渡さないでください（<a href="https://support.curseforge.com/support/solutions/articles/9000207405-curseforge-3rd-party-api-terms-and-conditions" target="_blank" rel="noopener noreferrer">利用規約</a>）。</p>
+      <p><button id="cfRecheck" class="primary">貼ったので確認する</button></p>
+    </div>
+    <div id="cfSearch" hidden>
+      <form id="cfForm" class="toolbar">
+        <input type="search" id="cfQuery" placeholder="MOD 名（英語）または番号" aria-label="MOD を検索" maxlength="80">
+        <select id="cfSort" aria-label="並び順"><option value="popular">人気順</option><option value="downloads">ダウンロードが多い順</option><option value="updated">更新が新しい順</option></select>
+        <button type="submit" class="primary">検索</button>
+      </form>
+      <p class="note">有料の MOD は、参加する人それぞれの購入が必要になるため追加できないようにしています。CurseForge の応答に情報がないものは「有料かは未確認」と出ます。追加する前にページで確認してください。コンソール機の人が参加する場合は、その機種に対応しているかもページで確認してください。</p>
+    </div>
+    <p id="cfMessage" class="note" role="status"></p>
+    <ul id="cfResults" class="modlist"></ul>
+    <p><button id="cfMore" hidden>もっと見る</button></p>
+  </section>
+  <details class="box">
+    <summary>番号を直接入力して追加</summary>
+    <p class="note">CurseForge の MOD ページにある番号（Project ID）を入力します。存在しない番号を入れると、起動に失敗することがあります。</p>
+    <form id="modAdd"><p class="actions"><label class="inline" for="modId">番号</label> <input type="text" id="modId" inputmode="numeric" maxlength="10" required> <label class="inline" for="modName">メモ</label> <input type="text" id="modName" maxlength="60"> <button type="submit">一覧に追加</button></p></form>
+  </details>
+  <div id="modSaveBar" class="savebar" hidden><strong>MOD の構成はまだ保存していません</strong> <span class="actions"><button id="modDiscard">変更を取り消す</button> <button id="modSave" class="primary">MOD の構成を保存</button></span></div>
+</main>
+
+<main id="players" hidden>
+  <section>
+    <h2>接続中のプレイヤー</h2>
+    <p id="playersNote" class="note"></p>
+    <table><thead><tr><th>名前</th><th>ID</th><th>操作</th></tr></thead><tbody id="playerRows"></tbody></table>
+  </section>
+  <section>
+    <h2>全員にメッセージを送る</h2>
+    <form id="chatForm">
+      <p><label class="inline"><input type="radio" name="chatType" value="chat" checked> チャット欄に出す</label>
+      <label class="inline"><input type="radio" name="chatType" value="broadcast"> 画面の中央に出す</label></p>
+      <label>本文（半角の英数字と記号、200文字まで。日本語は表示を確認できていないため送れません）<input type="text" id="chatText" maxlength="200" required></label>
+      <button type="submit" id="chatSend" class="primary">送信</button>
+    </form>
+  </section>
+  <section>
+    <h2>管理者</h2>
+    <p class="note">EOS ID（32文字の参加者番号）で登録します。反映は再起動後です。</p>
+    <ul id="adminRows" class="entries"></ul>
+    <form id="adminForm"><p class="actions"><input type="text" id="adminId" maxlength="32" placeholder="32文字の EOS ID" aria-label="管理者にする EOS ID" required> <button type="submit">追加</button></p></form>
+  </section>
+  <section>
+    <h2>参加許可リスト</h2>
+    <p class="note">「起動・マップ」で許可した人だけの参加にしたときに使います。反映は再起動後です。</p>
+    <ul id="joinRows" class="entries"></ul>
+    <form id="joinForm"><p class="actions"><input type="text" id="joinId" maxlength="32" placeholder="32文字の EOS ID" aria-label="参加を許可する EOS ID" required> <button type="submit">追加</button></p></form>
+  </section>
+  <section>
+    <h2>BAN した人</h2>
+    <p class="note">この画面から BAN した分が並びます。</p>
+    <ul id="banRows" class="entries"></ul>
+    <form id="unbanForm"><p class="actions"><input type="text" id="unbanId" placeholder="ID を入力して解除" aria-label="BAN を解除する ID" required> <button type="submit">BAN 解除</button></p></form>
+  </section>
+  <section>
+    <h2>ゲーム内の操作</h2>
+    <form id="rconForm"><p class="actions"><select id="rconName" aria-label="操作の種類"><option value="GetChat">直近のチャットを見る</option><option value="ListPlayers">接続している人を調べる</option><option value="SetTimeOfDay">ゲーム内の時刻を変える</option><option value="DestroyWildDinos">野生生物を出し直す</option></select> <input type="text" id="rconArg" placeholder="時刻 例 08:00" aria-label="時刻" hidden> <button type="submit">実行</button></p></form>
+    <pre id="rconResult" class="result" hidden></pre>
+  </section>
+</main>
+
+<main id="backups" hidden>
+  <section>
+    <h2>バックアップ</h2>
+    <p class="actions"><button id="backupNow" class="primary">今すぐバックアップ</button> <span id="backupInfo" class="note"></span></p>
+    <p class="note">動いているときは、ワールドを保存してからコピーします。古いバックアップは自動では消えません。復元するとサーバーは安全に停止し、今の状態を控えてから戻します。復元後は停止したままです。</p>
+    <table><thead><tr><th>日時</th><th>きっかけ</th><th>内容</th><th>サイズ</th><th>復元</th></tr></thead><tbody id="backupRows"></tbody></table>
+  </section>
+</main>
+
+<main id="history" hidden>
+  <section>
+    <h2>操作の履歴</h2>
+    <p class="note">新しい順に50件まで表示します。</p>
+    <table><thead><tr><th>日時</th><th>操作</th><th>結果</th><th>内容</th></tr></thead><tbody id="historyRows"></tbody></table>
+  </section>
+</main>
+
+<main id="admin" hidden>
+  <section>
+    <h2>パスワード変更</h2>
+    <form id="passwordForm">
+      <label>現在のパスワード<input type="password" id="curPw" autocomplete="current-password" required></label>
+      <label>新しいパスワード（8文字以上）<input type="password" id="newPw" autocomplete="new-password" minlength="8" required></label>
+      <label>確認のためもう一度<input type="password" id="newPw2" autocomplete="new-password" minlength="8" required></label>
+      <button type="submit" class="primary">変更する</button>
+    </form>
+  </section>
+  <section>
+    <h2>この管理画面について</h2>
+    <p>このPCからだけ使えます。外部と通信するのは、サーバーの更新と、MOD の検索（CurseForge）だけです。</p>
+    <p>ゲーム設定のファイルを書き換えるのはサーバーが止まっているときだけで、書き換える前に自動でバックアップを取ります。</p>
+  </section>
+</main>
+<dialog id="reviewDialog" aria-labelledby="reviewTitle">
+  <h2 id="reviewTitle">保存する内容の確認</h2>
+  <ul id="diff"></ul>
+  <div id="applyChoice">
+    <p>サーバーが動いているので、今は書き込まずに預かります。いつ反映するかは、保存した後に選びます。</p>
+  </div>
+  <p id="stoppedNote">サーバーは停止中です。バックアップを取ってから、すぐに書き込みます。</p>
+  <p class="actions"><button id="confirmSave" class="primary">保存する</button> <button id="closeDialog">キャンセル</button></p>
+</dialog>
+<script src="/app.js"></script>
+<script src="/phase3.js"></script>
+</body>
+</html>

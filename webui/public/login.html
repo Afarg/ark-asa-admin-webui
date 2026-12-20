@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARK:ASA 管理画面 - ログイン</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="login">
+ <section>
+  <h1>ARK:ASA 管理画面</h1>
+  <form id="setupForm" hidden>
+    <h2>初回セットアップ</h2>
+    <p>この管理画面専用のパスワードを設定してください（8文字以上。ゲームの参加パスワードや管理者パスワードとは別のもの）。</p>
+    <label>新しいパスワード<input type="password" id="p1" autocomplete="new-password" minlength="8" required></label>
+    <label>確認のため再入力<input type="password" id="p2" autocomplete="new-password" minlength="8" required></label>
+    <button type="submit" class="primary">設定する</button>
+  </form>
+  <form id="loginForm" hidden>
+    <label>パスワード<input type="password" id="pw" autocomplete="current-password" required></label>
+    <button type="submit" class="primary">ログイン</button>
+  </form>
+  <p id="error" class="error" role="alert"></p>
+ </section>
+</main>
+<script src="/login.js"></script>
+</body>
+</html>

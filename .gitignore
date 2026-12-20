@@ -1,0 +1,11 @@
+# secrets and local state
+.env
+webui/.env
+webui/config/
+webui/data/
+# game server files and backups (not part of this repo)
+/server/
+/steamcmd/
+/backups/
+*.log
+node_modules/
